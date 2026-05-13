@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Autofill Colosseo - Admin{% endblock %}
+
+{% block content %}
+<h1>Autofill Colosseo</h1>
+
+<div class="card">
+    <h2>Subir nuevo grupo</h2>
+    <form action="/upload" method="POST" enctype="multipart/form-data">
+        <label for="tag">Nombre del grupo (tag)</label>
+        <input type="text" id="tag" name="tag" placeholder="Ej: Grupo Roma 25-mar" required>
+
+        <label for="file">Archivo CSV</label>
+        <input type="file" id="file" name="file" accept=".csv,text/csv" required>
+
+        <small style="color:#666; display:block; margin:-8px 0 12px;">
+            Formato: Nombre;Apellido;Ticket Type (cabecera opcional)
+        </small>
+
+        <button type="submit" class="btn btn-primary">Subir</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Grupos cargados</h2>
+    {% if groups %}
+    <table>
+        <thead>
+            <tr>
+                <th>Tag</th>
+                <th>Personas</th>
+                <th>Fecha</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for g in groups %}
+            <tr>
+                <td><a href="/group/{{ g.id if g.id is defined else g['id'] }}">{{ g.tag if g.tag is defined else g['tag'] }}</a></td>
+                <td><span class="badge">{{ g.num_participants if g.num_participants is defined else g['num_participants'] }}</span></td>
+                <td style="font-size:0.85rem; color:#666;">{{ (g.created_at if g.created_at is defined else g['created_at'])|string|truncate(10, True, '') }}</td>
+                <td>
+                    <form action="/group/{{ g.id if g.id is defined else g['id'] }}/delete" method="POST"
+                          onsubmit="return confirm('Eliminar este grupo?');" style="display:inline;">
+                        <button class="btn btn-danger btn-sm">Eliminar</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color:#999;">No hay grupos cargados.</p>
+    {% endif %}
+</div>
+{% endblock %}

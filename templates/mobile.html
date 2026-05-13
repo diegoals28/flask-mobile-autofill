@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Autofill Colosseo</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, system-ui, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 16px;
+            min-height: 100vh;
+        }
+        h1 {
+            font-size: 1.3rem;
+            text-align: center;
+            margin-bottom: 16px;
+            color: #fff;
+        }
+        .section {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+        .section-title {
+            font-weight: 700;
+            font-size: 0.95rem;
+            margin-bottom: 10px;
+            color: #fff;
+        }
+        .step-number {
+            display: inline-block;
+            background: #2563eb;
+            color: white;
+            width: 22px; height: 22px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 22px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-right: 6px;
+        }
+
+        /* Tabs */
+        .tab-bar {
+            display: flex; gap: 6px;
+            margin-bottom: 14px;
+        }
+        .tab {
+            flex: 1; padding: 10px;
+            text-align: center; border-radius: 10px;
+            font-weight: 600; font-size: 0.9rem;
+            cursor: pointer;
+            background: #1e293b; color: #94a3b8;
+        }
+        .tab.active { background: #2563eb; color: white; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Tour selector */
+        .tour-select {
+            width: 100%;
+            padding: 12px 36px 12px 12px;
+            border: 1px solid #475569;
+            border-radius: 10px;
+            background-color: #334155;
+            color: #e2e8f0;
+            font-size: 1rem;
+            font-weight: 600;
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2394a3b8' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+        }
+
+        /* Date input */
+        input[type="date"] {
+            width: 100%; padding: 10px;
+            border: 1px solid #475569; border-radius: 8px;
+            background: #334155; color: #e2e8f0;
+            font-size: 1rem;
+        }
+
+        /* Slot list */
+        .slot-list { list-style: none; margin-top: 10px; }
+        .slot-item {
+            background: #334155;
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .slot-item:hover, .slot-item.selected { background: #2563eb; }
+        .slot-time { font-weight: 700; font-size: 1.1rem; }
+        .slot-info { text-align: right; font-size: 0.8rem; color: #94a3b8; }
+        .slot-item.selected .slot-info { color: #e2e8f0; }
+        .slot-count {
+            font-weight: 600; font-size: 1rem; color: #e2e8f0;
+        }
+
+        /* Buttons */
+        .btn-big {
+            display: block; width: 100%;
+            padding: 14px; border: none; border-radius: 12px;
+            font-size: 1rem; font-weight: 700;
+            cursor: pointer; margin-top: 8px;
+        }
+        .btn-copy { background: #f59e0b; color: #1a1a2e; }
+        .btn-copy:active { background: #d97706; }
+
+        .copied-msg {
+            color: #22c55e; font-size: 0.85rem;
+            font-weight: 600; margin-top: 6px;
+            text-align: center; display: none;
+        }
+
+        .group-list { list-style: none; }
+        .group-item {
+            background: #334155; border-radius: 10px;
+            padding: 14px 16px; margin-bottom: 8px;
+            display: flex; justify-content: space-between;
+            align-items: center; cursor: pointer;
+            transition: background 0.2s;
+        }
+        .group-item:hover, .group-item.selected { background: #2563eb; }
+        .group-item .tag { font-weight: 600; font-size: 0.95rem; }
+        .group-item .count {
+            background: rgba(255,255,255,0.15);
+            padding: 2px 10px; border-radius: 20px; font-size: 0.85rem;
+        }
+
+        .loading { text-align: center; color: #64748b; padding: 16px 0; }
+        .empty { text-align: center; color: #64748b; padding: 16px 0; }
+        .hint { font-size: 0.8rem; color: #64748b; margin-top: 8px; line-height: 1.4; }
+        .instructions { font-size: 0.85rem; line-height: 1.6; color: #94a3b8; }
+        .instructions strong { color: #e2e8f0; }
+
+        .setup-steps {
+            text-align: left; font-size: 0.85rem;
+            color: #94a3b8; line-height: 1.7; margin-top: 12px;
+        }
+        .setup-steps strong { color: #e2e8f0; }
+    </style>
+</head>
+<body>
+    <h1>Autofill Colosseo</h1>
+
+    <div class="tab-bar">
+        <div class="tab active" onclick="showTab('tours')">Tours</div>
+        <div class="tab" onclick="showTab('csv')">CSV</div>
+        <div class="tab" onclick="showTab('setup')">Setup</div>
+    </div>
+
+    <!-- TAB: Tours (from API) -->
+    <div class="tab-content active" id="tab-tours">
+
+        <!-- Step 1: Select tour -->
+        <div class="section">
+            <div class="section-title"><span class="step-number">1</span> Tour</div>
+            <select class="tour-select" id="tourSelect" onchange="selectTour(this.value)">
+                <option value="">Selecciona un tour...</option>
+            </select>
+        </div>
+
+        <!-- Step 2: Select date -->
+        <div class="section" id="dateSection" style="display:none;">
+            <div class="section-title"><span class="step-number">2</span> Fecha</div>
+            <input type="date" id="tourDate" onchange="loadSlots()">
+        </div>
+
+        <!-- Step 3: Select time slot -->
+        <div class="section" id="slotsSection" style="display:none;">
+            <div class="section-title"><span class="step-number">3</span> Horario</div>
+            <ul class="slot-list" id="slotList">
+                <li class="loading">Cargando horarios...</li>
+            </ul>
+        </div>
+
+        <!-- Step 4: Instructions -->
+        <div class="section" id="readySection" style="display:none;">
+            <div class="section-title" style="color:#22c55e;">Listo</div>
+            <div class="instructions">
+                Abre <strong>ticketing.colosseo.it</strong>, llega a la pagina de datos
+                y toca el bookmark <strong>"Rellenar"</strong> desde la barra de direcciones.
+            </div>
+            <p id="readySummary" style="margin-top:8px; font-size:0.9rem; color:#e2e8f0; font-weight:600;"></p>
+        </div>
+    </div>
+
+    <!-- TAB: CSV (manual upload groups) -->
+    <div class="tab-content" id="tab-csv">
+        <div class="section">
+            <div class="section-title">Grupos CSV</div>
+            <ul class="group-list" id="groupList">
+                <li class="loading">Cargando...</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- TAB: Setup (bookmarklet install) -->
+    <div class="tab-content" id="tab-setup">
+        <div class="section">
+            <div class="section-title">Chrome</div>
+            <button class="btn-big btn-copy" onclick="copyCode()">
+                Copiar codigo del bookmark
+            </button>
+            <div class="copied-msg" id="copiedMsg">Copiado!</div>
+            <div class="setup-steps">
+                <p><span class="step-number">1</span> Toca <strong>"Copiar codigo"</strong> arriba</p>
+                <p><span class="step-number">2</span> Abre cualquier pagina en Chrome (ej: google.com)</p>
+                <p><span class="step-number">3</span> Toca el menu <strong>&#8942;</strong> &rarr; <strong>&#9734;</strong> para agregarla a favoritos</p>
+                <p><span class="step-number">4</span> Toca el menu <strong>&#8942;</strong> &rarr; <strong>Favoritos</strong></p>
+                <p><span class="step-number">5</span> Manten presionado el que acabas de crear &rarr; <strong>Editar</strong></p>
+                <p><span class="step-number">6</span> Cambia el nombre a <strong>Rellenar</strong></p>
+                <p><span class="step-number">7</span> Borra la URL y <strong>pega</strong> el codigo copiado</p>
+                <p><span class="step-number">8</span> Guarda. Listo!</p>
+            </div>
+        </div>
+        <div class="section" style="margin-top:12px;">
+            <div class="section-title">Brave / Otros navegadores</div>
+            <p style="font-size:0.8rem;color:#94a3b8;margin-bottom:10px;">Version compatible que no carga scripts externos.</p>
+            <button class="btn-big btn-copy" onclick="copyBraveCode()">
+                Copiar codigo (Brave)
+            </button>
+            <div class="copied-msg" id="copiedMsgBrave">Copiado!</div>
+            <div class="setup-steps">
+                <p><span class="step-number">1</span> Toca <strong>"Copiar codigo (Brave)"</strong> arriba</p>
+                <p><span class="step-number">2</span> Crea un bookmark en Brave y pega el codigo como URL</p>
+                <p><span class="step-number">3</span> Selecciona tour/fecha/hora en esta pagina <strong>antes</strong> de usar el bookmark</p>
+                <p><span class="step-number">4</span> Abre <strong>ticketing.colosseo.it</strong> y toca el bookmark</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var BASE = location.origin;
+        var selectedTour = localStorage.getItem('af_tour');
+        var selectedDate = localStorage.getItem('af_date') || new Date().toISOString().slice(0, 10);
+        var selectedTime = localStorage.getItem('af_time');
+        var selectedGroupId = localStorage.getItem('af_group_id');
+
+        // --- Tab switching ---
+        function showTab(name) {
+            document.querySelectorAll('.tab-content').forEach(function(t) { t.classList.remove('active'); });
+            document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+            document.getElementById('tab-' + name).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // --- Tours ---
+        var TOURS = {{ tours | tojson }};
+
+        var GROUP_LABELS = {
+            '🏛️': '🏛️ tour A',
+            '⚔️': '⚔️ tour B',
+            '⛪': '⛪ tour C',
+            '🌋': '🌋 tour D'
+        };
+
+        function renderTours() {
+            var sel = document.getElementById('tourSelect');
+            sel.innerHTML = '<option value="">Selecciona un tour...</option>';
+
+            var groups = {};
+            Object.keys(TOURS).forEach(function(id) {
+                var t = TOURS[id];
+                if (!groups[t.icon]) groups[t.icon] = [];
+                groups[t.icon].push({ id: id, name: t.name, lang: t.lang });
+            });
+
+            Object.keys(groups).forEach(function(icon) {
+                var grp = document.createElement('optgroup');
+                grp.label = GROUP_LABELS[icon] || icon;
+                groups[icon].forEach(function(t) {
+                    var opt = document.createElement('option');
+                    opt.value = t.id;
+                    opt.textContent = t.name + ' (' + t.lang + ')';
+                    if (t.id === selectedTour) opt.selected = true;
+                    grp.appendChild(opt);
+                });
+                sel.appendChild(grp);
+            });
+        }
+
+        function selectTour(id) {
+            if (!id) return;
+            selectedTour = id;
+            localStorage.setItem('af_tour', id);
+            document.getElementById('dateSection').style.display = 'block';
+            document.getElementById('tourDate').value = selectedDate;
+            loadSlots();
+        }
+
+        // --- Date & Slots ---
+        function loadSlots() {
+            var dateVal = document.getElementById('tourDate').value;
+            if (!dateVal || !selectedTour) return;
+            selectedDate = dateVal;
+            localStorage.setItem('af_date', dateVal);
+
+            var slotsSection = document.getElementById('slotsSection');
+            var slotList = document.getElementById('slotList');
+            slotsSection.style.display = 'block';
+            slotList.innerHTML = '<li class="loading">Cargando horarios...</li>';
+            document.getElementById('readySection').style.display = 'none';
+
+            fetch(BASE + '/api/tour/' + selectedTour + '/slots?date=' + dateVal)
+                .then(function(r) { return r.json(); })
+                .then(function(slots) {
+                    if (!slots.length) {
+                        slotList.innerHTML = '<li class="empty">No hay horarios para esta fecha</li>';
+                        return;
+                    }
+                    slotList.innerHTML = '';
+                    slots.forEach(function(s) {
+                        var li = document.createElement('li');
+                        li.className = 'slot-item' + (s.start_time === selectedTime ? ' selected' : '');
+                        li.innerHTML = '<span class="slot-time">' + s.start_time + '</span>' +
+                            '<span class="slot-info">' +
+                            '<span class="slot-count">' + s.count + ' pers.</span><br>' +
+                            s.rate_title +
+                            '</span>';
+                        li.onclick = function() { selectSlot(s.start_time, s.count, s.rate_title); };
+                        slotList.appendChild(li);
+                    });
+                })
+                .catch(function() {
+                    slotList.innerHTML = '<li class="empty">Error cargando horarios</li>';
+                });
+        }
+
+        function selectSlot(time, count, rate) {
+            selectedTime = time;
+            localStorage.setItem('af_time', time);
+
+            document.querySelectorAll('.slot-item').forEach(function(el) {
+                el.classList.remove('selected');
+            });
+            event.currentTarget.classList.add('selected');
+
+            document.getElementById('readySection').style.display = 'block';
+            document.getElementById('readySummary').textContent =
+                TOURS[selectedTour].icon + ' ' + TOURS[selectedTour].name + ' ' +
+                TOURS[selectedTour].lang + ' — ' + selectedDate + ' — ' + time + ' — ' + count + ' personas';
+
+            // Save selection server-side for inline bookmarklet (Brave)
+            fetch(BASE + '/api/select', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({mode: 'tour', tour_id: selectedTour, date: selectedDate, time: time})
+            });
+        }
+
+        // --- CSV Groups ---
+        function loadGroups() {
+            fetch(BASE + '/api/groups')
+                .then(function(r) { return r.json(); })
+                .then(function(groups) {
+                    var list = document.getElementById('groupList');
+                    if (!groups.length) {
+                        list.innerHTML = '<li class="empty">No hay grupos CSV cargados</li>';
+                        return;
+                    }
+                    list.innerHTML = '';
+                    groups.forEach(function(g) {
+                        var li = document.createElement('li');
+                        li.className = 'group-item' + (g.id == selectedGroupId ? ' selected' : '');
+                        li.innerHTML = '<span class="tag">' + g.tag + '</span>' +
+                            '<span class="count">' + g.num_participants + ' pers.</span>';
+                        li.onclick = function() {
+                            selectedGroupId = g.id;
+                            localStorage.setItem('af_group_id', g.id);
+                            // Deselect tour mode
+                            selectedTour = null; selectedTime = null;
+                            localStorage.removeItem('af_tour');
+                            localStorage.removeItem('af_time');
+                            document.querySelectorAll('.group-item').forEach(function(el) { el.classList.remove('selected'); });
+                            li.classList.add('selected');
+                            // Save selection server-side for inline bookmarklet (Brave)
+                            fetch(BASE + '/api/select', {
+                                method: 'POST',
+                                headers: {'Content-Type': 'application/json'},
+                                body: JSON.stringify({mode: 'csv', group_id: g.id})
+                            });
+                        };
+                        list.appendChild(li);
+                    });
+                });
+        }
+
+        // --- Bookmarklet ---
+        function getBookmarkletCode() {
+            return "javascript:void((function(){var s=document.createElement('script');s.src='" + BASE + "/bookmarklet.js?t='+Date.now();document.body.appendChild(s);})())";
+        }
+
+        async function copyToClipboard(text, msgId) {
+            try {
+                await navigator.clipboard.writeText(text);
+            } catch (e) {
+                var ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.cssText = 'position:fixed;opacity:0;';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+            }
+            var msg = document.getElementById(msgId);
+            msg.style.display = 'block';
+            setTimeout(function() { msg.style.display = 'none'; }, 2000);
+        }
+
+        async function copyCode() {
+            await copyToClipboard(getBookmarkletCode(), 'copiedMsg');
+        }
+
+        function getBraveBookmarkletCode() {
+            return "javascript:void((function(){var B='" + BASE + "'.replace('http://','https://');var o=document.createElement('div');o.id='__af';o.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);z-index:99998;display:flex;align-items:center;justify-content:center;font-family:sans-serif';o.innerHTML='<div style=\"background:%231e293b;border-radius:16px;padding:20px;color:%23e2e8f0;text-align:center;min-width:200px\">Cargando...</div>';document.body.appendChild(o);o.onclick=function(e){if(e.target===o)o.remove()};function sv(e,v){e.value=v;e.dispatchEvent(new Event(\"input\",{bubbles:true}));e.dispatchEvent(new Event(\"change\",{bubbles:true}))}function ct(t){t=t.toLowerCase();if(/guide|guía|guida|tesserino|group.?leader|\\bpass\\b/.test(t))return\"guia\";var d=t.lastIndexOf(\" - \");var s=d>=0?t.substring(d+3):t;if(/intero|adulto|adult|full.?price/.test(s))return\"adulto\";if(/ridotto|reduced|riduz/.test(s))return\"ridotto\";if(/gratuit|free|gratis|under.?18/.test(s))return\"gratuito\";if(/intero|adulto|adult|full.?price/.test(t))return\"adulto\";if(/ridotto|reduced|riduz/.test(t))return\"ridotto\";if(/gratuit|free|gratis|under.?18/.test(t))return\"gratuito\";return null}function fc(el){var j=el.closest(\".je-ready\");if(j){var h=j.querySelector(\"h2,h3\");if(h){var c=ct(h.textContent);if(c)return c}if(/guide|guía|guida|tesserino|group.?leader|\\bpass\\b/i.test(j.textContent||\"\")){return\"guia\"}}var p=el.parentElement;while(p&&p!==document.body){for(var i=0;i<p.children.length;i++){var ch=p.children[i];if(ch.querySelector&&ch.querySelector(\"input[name^=partecipantsData]\"))continue;var tx=(ch.textContent||\"\").trim();if(!tx||tx.length>150)continue;var c=ct(tx);if(c)return c}p=p.parentElement}return\"adulto\"}function ms(){var s=[];var i=0;while(true){var inp=document.querySelector(\"input[name='partecipantsData[\"+i+\"][firstName]']\");if(!inp)break;s.push({index:i,cat:fc(inp)});i++}return s}function fill(ps){var slots=ms();if(!slots.length){o.querySelector(\"div\").innerHTML=\"Esperando campos...\";var ob=new MutationObserver(function(){var sl=ms();if(sl.length){ob.disconnect();doFill(ps,sl)}});ob.observe(document.documentElement,{childList:true,subtree:true});setTimeout(function(){ob.disconnect();o.querySelector(\"div\").innerHTML='<span style=\"color:%23fca5a5\">No se encontraron campos</span>';setTimeout(function(){o.remove()},2000)},15000);return}doFill(ps,slots)}function doFill(ps,slots){var hc=ps.some(function(p){return p.categoria});if(!hc){ps.forEach(function(p,i){var n=document.querySelector(\"input[name='partecipantsData[\"+i+\"][firstName]']\");var a=document.querySelector(\"input[name='partecipantsData[\"+i+\"][lastName]']\");if(n)sv(n,p.nombre||\"\");if(a)sv(a,p.apellido||\"\")});o.querySelector(\"div\").innerHTML='<span style=\"color:%2386efac;font-weight:700\">'+ps.length+' rellenados</span>';setTimeout(function(){o.remove()},1500);return}var pc={guia:[],gratuito:[],adulto:[],ridotto:[]};ps.forEach(function(p){var c=p.categoria||\"adulto\";if(pc[c])pc[c].push(p);else pc.adulto.push(p)});var sc={guia:[],gratuito:[],adulto:[],ridotto:[]};slots.forEach(function(s){if(sc[s.cat])sc[s.cat].push(s);else sc.adulto.push(s)});if(pc.guia.length>0)pc.guia=[];if(sc.guia.length>0)sc.guia=[];var as={};var ex=[];[\"guia\",\"gratuito\",\"adulto\",\"ridotto\"].forEach(function(c){var pp=pc[c];var ss=sc[c];pp.forEach(function(p,i){if(i<ss.length)as[ss[i].index]=p;else ex.push(p)})});if(ex.length){var all=sc.gratuito.concat(sc.adulto,sc.ridotto);var xi=0;all.forEach(function(s){if(xi>=ex.length)return;if(!(s.index in as))as[s.index]=ex[xi++]})}for(var si in as){var p=as[si];var n=document.querySelector(\"input[name='partecipantsData[\"+si+\"][firstName]']\");var a=document.querySelector(\"input[name='partecipantsData[\"+si+\"][lastName]']\");if(n)sv(n,p.nombre||\"\");if(a)sv(a,p.apellido||\"\")}o.querySelector(\"div\").innerHTML='<span style=\"color:%2386efac;font-weight:700\">'+ps.length+' rellenados</span>';setTimeout(function(){o.remove()},1500)}fetch(B+'/api/selected').then(function(r){return r.json()}).then(function(ps){if(!ps.length){o.querySelector(\"div\").innerHTML='<span style=\"color:%23fca5a5\">No hay seleccion. Elige tour/grupo en /mobile primero.</span>';return}fill(ps)}).catch(function(e){o.querySelector(\"div\").innerHTML='<span style=\"color:%23fca5a5\">Error: '+e.message+'</span>'})})())";
+        }
+
+        async function copyBraveCode() {
+            await copyToClipboard(getBraveBookmarkletCode(), 'copiedMsgBrave');
+        }
+
+        // --- Init ---
+        renderTours();
+        loadGroups();
+        if (selectedTour) {
+            document.getElementById('dateSection').style.display = 'block';
+            document.getElementById('tourDate').value = selectedDate;
+            loadSlots();
+        }
+    </script>
+</body>
+</html>

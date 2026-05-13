@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ group.tag if group.tag is defined else group['tag'] }} - Autofill{% endblock %}
+
+{% block content %}
+<p><a href="/">&larr; Volver</a></p>
+
+<h1>{{ group.tag if group.tag is defined else group['tag'] }}</h1>
+
+<div class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Nombre</th>
+                <th>Apellido</th>
+                <th>Ticket Type</th>
+                <th>Categoria</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in participants %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ p.nombre if p.nombre is defined else p['nombre'] }}</td>
+                <td>{{ p.apellido if p.apellido is defined else p['apellido'] }}</td>
+                <td>{{ p.ticket_type if p.ticket_type is defined else p['ticket_type'] }}</td>
+                <td><span class="badge">{{ p.categoria if p.categoria is defined else p['categoria'] }}</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
